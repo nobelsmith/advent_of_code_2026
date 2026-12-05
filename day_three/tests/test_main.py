@@ -1,6 +1,12 @@
 import pytest
 
-from day_three.main import count_squares, format_forest, map_trees, read_input
+from day_three.main import (
+    count_rotated_squares,
+    count_squares,
+    format_forest,
+    map_trees,
+    read_input,
+)
 
 
 def squares_in(forest: str) -> int:
@@ -92,3 +98,75 @@ def test_three_corners_are_not_a_square() -> None:
 
 def test_no_trees_means_no_squares() -> None:
     assert count_squares(tree_cords=[]) == 0
+
+
+# --- Part two: count_rotated_squares, squares at any rotation ---
+
+
+def rotated_squares_in(forest: str) -> int:
+    return count_rotated_squares(tree_cords=map_trees(forest=format_forest(forest)))
+
+
+PART_TWO_ONE_SQUARE_MAPS = [
+    pytest.param("#...#\n.....\n.....\n.....\n#...#", id="axis-aligned"),
+    pytest.param(".#...\n....#\n.....\n#....\n...#.", id="tilted-5x5"),
+    pytest.param("..#..\n.....\n#...#\n.....\n..#..", id="diamond"),
+    pytest.param(
+        "....#..\n.......\n#......\n.......\n......#\n.......\n..#....",
+        id="tilted-7x7",
+    ),
+]
+
+PART_TWO_SIX_SQUARE_MAPS = [
+    pytest.param(
+        "#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#",
+        id="spaced-grid",
+    ),
+    pytest.param(
+        "..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#..",
+        id="tilted-grid",
+    ),
+]
+
+
+@pytest.mark.parametrize("forest", PART_TWO_ONE_SQUARE_MAPS)
+def test_part_two_maps_with_one_square(forest: str) -> None:
+    assert rotated_squares_in(forest) == 1
+
+
+@pytest.mark.parametrize("forest", PART_TWO_SIX_SQUARE_MAPS)
+def test_part_two_maps_with_six_squares(forest: str) -> None:
+    # four small, one medium, one large
+    assert rotated_squares_in(forest) == 6
+
+
+def test_part_two_busy_map_has_five_squares() -> None:
+    # the same map has only 1 axis-aligned square in part one
+    assert rotated_squares_in("#.###\n.##.#\n##.##\n.#.#.\n.##.#") == 5
+
+
+def test_part_two_full_7x7_forest_has_196_squares() -> None:
+    assert rotated_squares_in("#######\n" * 7) == 196
+
+
+def test_diamond_coords_make_one_square() -> None:
+    # 45° square: top, right, bottom, left
+    assert count_rotated_squares(tree_cords=[(1, 0), (2, 1), (1, 2), (0, 1)]) == 1
+
+
+def test_tilted_coords_make_one_square() -> None:
+    # sides go 2 right / 1 down, so no side is horizontal or diagonal
+    assert count_rotated_squares(tree_cords=[(1, 0), (3, 1), (2, 3), (0, 2)]) == 1
+
+
+def test_rhombus_is_not_a_square() -> None:
+    # all four sides are equal, but the corners aren't right angles
+    assert count_rotated_squares(tree_cords=[(0, 0), (2, 1), (3, 3), (1, 2)]) == 0
+
+
+def test_rotated_still_counts_axis_aligned_squares() -> None:
+    assert count_rotated_squares(tree_cords=[(0, 0), (3, 0), (0, 3), (3, 3)]) == 1
+
+
+def test_no_trees_means_no_rotated_squares() -> None:
+    assert count_rotated_squares(tree_cords=[]) == 0
